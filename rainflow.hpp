@@ -91,9 +91,10 @@ typedef CRainflowT<RF::RFC_value_type> CRainflow;
 
 extern "C"
 {
-    static bool tp_set           ( RF::rfc_ctx_s* ctx, size_t tp_pos, RF::rfc_value_tuple_s *tp );
-    static bool tp_get           ( RF::rfc_ctx_s* ctx, size_t tp_pos, RF::rfc_value_tuple_s **tp );
-    static bool tp_inc_damage    ( RF::rfc_ctx_s *ctx, size_t tp_pos, double damage );
+    static bool  tp_set           ( RF::rfc_ctx_s* ctx, size_t tp_pos, RF::rfc_value_tuple_s *tp );
+    static bool  tp_get           ( RF::rfc_ctx_s* ctx, size_t tp_pos, RF::rfc_value_tuple_s **tp );
+    static bool  tp_inc_damage    ( RF::rfc_ctx_s *ctx, size_t tp_pos, double damage );
+    static void* mem_alloc        ( void *ptr, size_t num, size_t size, int aim );
 }
 
 
@@ -104,15 +105,15 @@ public:
     typedef enum 
     {
         /* Don't change order! */
-        RFC_RES_NONE                    = 0,                        /**< No residual method */
-        RFC_RES_IGNORE                  = 1,                        /**< Ignore residue (same as RFC_RES_NONE) */
-        RFC_RES_DISCARD                 = 2,                        /**< Discard residue (empty residue) */
-        RFC_RES_HALFCYCLES              = 3,                        /**< ASTM */
-        RFC_RES_FULLCYCLES              = 4,                        /**< Count half cycles as full cycles */
-        RFC_RES_CLORMANN_SEEGER         = 5,                        /**< Clormann/Seeger method */
-        RFC_RES_REPEATED                = 6,                        /**< Repeat residue and count closed cycles */
-        RFC_RES_RP_DIN45667             = 7,                        /**< Count residue according to range pair in DIN-45667 */
-        RFC_RES_COUNT                                               /**< Number of options */
+        RFC_RES_NONE                    = RF::rfc_ctx::RFC_RES_NONE            ,                       /**< No residual method */
+        RFC_RES_IGNORE                  = RF::rfc_ctx::RFC_RES_IGNORE          ,                       /**< Ignore residue (same as RFC_RES_NONE) */
+        RFC_RES_DISCARD                 = RF::rfc_ctx::RFC_RES_DISCARD         ,                       /**< Discard residue (empty residue) */
+        RFC_RES_HALFCYCLES              = RF::rfc_ctx::RFC_RES_HALFCYCLES      ,                       /**< ASTM */
+        RFC_RES_FULLCYCLES              = RF::rfc_ctx::RFC_RES_FULLCYCLES      ,                       /**< Count half cycles as full cycles */
+        RFC_RES_CLORMANN_SEEGER         = RF::rfc_ctx::RFC_RES_CLORMANN_SEEGER ,                       /**< Clormann/Seeger method */
+        RFC_RES_REPEATED                = RF::rfc_ctx::RFC_RES_REPEATED        ,                       /**< Repeat residue and count closed cycles */
+        RFC_RES_RP_DIN45667             = RF::rfc_ctx::RFC_RES_RP_DIN45667     ,                       /**< Count residue according to range pair in DIN-45667 */
+        RFC_RES_COUNT                   = RF::rfc_ctx::RFC_RES_COUNT           ,                       /**< Number of options */
     } e_residuum;
 
     typedef enum
@@ -245,7 +246,7 @@ public:
         m_SNCurve.k1 = DEFAULT_WL_k;
         m_SNCurve.k2 = DEFAULT_WL_k;
 
-        m_doSpreadDamage = SPRDAM_HALF_23;  
+        m_doSpreadDamage = RFC_SD_HALF_23;  
 
         m_rfc_ctx = dummy;
 
@@ -576,7 +577,7 @@ void CRainflowT<T>::ZeroInit()
     m_class_count               =  0;
     m_isSymmetric               =  false;
     m_isParametrized            =  false;
-    m_eResiduum                 =  RESIDUUM_IGNORE;
+    m_eResiduum                 =  RFC_RES_IGNORE;
     m_bCountPending             =  false;
     m_amount                    =  0;
     m_CurrentPos                =  0;
@@ -833,23 +834,21 @@ void CRainflowT<T>::GetStufen( VectorStufenKGUZ &Stufen ) const
     } // end if
 
     VectorStufenKGUZ KGUZ_Temp( m_class_count - 1 );
-    RF::RFC_counts_type *lc     = new RF::RFC_counts_type[m_class_count];
-    RF::RFC_value_type  *level  = new RF::RFC_value_type[m_class_count];
 
-    if( RF::RFC_lc_get( &m_rfc_ctx, lc, level ) )
+    std::vector<RF::RFC_counts_type> lc_counts( m_class_count );
+    std::vector<RF::RFC_value_type>  lc_level( m_class_count );
+
+    if( RF::RFC_lc_get( &m_rfc_ctx, &lc_counts[0], &lc_level[0] ) )
     {
         for( int i = 0; i < m_class_count - 1; i++ ) 
         {
             // Erster Index [0] zaehlt das Durchschreiten der ersten oberen Klassengrenze.
-            KGUZ_Temp[i].dLevel  = level[i];
-            KGUZ_Temp[i].dCounts = lc[i];
+            KGUZ_Temp[i].dLevel  = lc_level[i];
+            KGUZ_Temp[i].dCounts = lc_counts[i];
         } // end for
     }
 
     Stufen = KGUZ_Temp;
-
-    delete[] lc;
-    delete[] level;
 } // end of GetStufen
 
 
@@ -1257,19 +1256,19 @@ void CRainflowT<T>::DoRainflow( const double *stream_in, size_t in_len, bool do_
     {
         switch( m_eResiduum )
         {
-            case RESIDUUM_NONE:
+            case RFC_RES_NONE:
                 RF::RFC_finalize( &m_rfc_ctx, RF::rfc_ctx_s::RFC_RES_NONE ); break;
-            case RESIDUUM_IGNORE:
+            case RFC_RES_IGNORE:
                 RF::RFC_finalize( &m_rfc_ctx, RF::rfc_ctx_s::RFC_RES_IGNORE ); break;
-            case RESIDUUM_HALFCYCLES:
+            case RFC_RES_HALFCYCLES:
                 RF::RFC_finalize( &m_rfc_ctx, RF::rfc_ctx_s::RFC_RES_HALFCYCLES ); break;
-            case RESIDUUM_FULLCYCLES:
+            case RFC_RES_FULLCYCLES:
                 RF::RFC_finalize( &m_rfc_ctx, RF::rfc_ctx_s::RFC_RES_FULLCYCLES ); break;
-            case RESIDUUM_REPEATED:
+            case RFC_RES_REPEATED:
                 RF::RFC_finalize( &m_rfc_ctx, RF::rfc_ctx_s::RFC_RES_REPEATED ); break;
-            case RESIDUUM_CLORMANN_SEEGER:
+            case RFC_RES_CLORMANN_SEEGER:
                 RF::RFC_finalize( &m_rfc_ctx, RF::rfc_ctx_s::RFC_RES_CLORMANN_SEEGER ); break;
-            case RESIDUUM_RP_DIN:
+            case RFC_RES_RP_DIN45667:
                 RF::RFC_finalize( &m_rfc_ctx, RF::rfc_ctx_s::RFC_RES_RP_DIN45667 ); break;
             default:
                 ASSERT( false );
@@ -1592,6 +1591,33 @@ bool tp_inc_damage( RF::rfc_ctx_s *ctx, size_t tp_pos, double damage )
     }
 
     return false;
+}
+
+/**
+ * @brief      (Re-)Allocate or free memory
+ *
+ * @param      ptr   Previous data pointer, or NULL, if unset
+ * @param      num   The number of elements
+ * @param      size  The size of one element in bytes
+ * @param      aim   The aim
+ *
+ * @return     New memory pointer or NULL if either num or size is 0
+ */
+static
+void * mem_alloc( void *ptr, size_t num, size_t size, int aim )
+{
+    if( !num || !size )
+    {
+        if( ptr )
+        {
+            std::free( ptr );
+        }
+        return NULL;
+    }
+    else
+    {
+        return ptr ? std::realloc( ptr, num * size ) : std::calloc( num, size );
+    }
 }
 
 } // extern "C"
