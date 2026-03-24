@@ -135,9 +135,7 @@ If a package is published to PyPI, you can install directly:
 Installing from GitHub
 ----------------------
 
-Install directly from a GitHub release:
-
-.. code-block:: bash
+Install directly from a GitHub release::
 
    pip install https://github.com/a-ma72/rainflow/releases/download/rfcnt-0.5.2/rfcnt-0.5.2.tar.gz
 
@@ -150,9 +148,7 @@ Or from the repository:
 Google Colaboratory
 -------------------
 
-To use in Google Colab notebooks:
-
-.. code-block:: python
+To use in Google Colab notebooks::
 
    !pip install --no-build-isolation --no-deps https://github.com/a-ma72/rainflow/releases/download/rfcnt-0.5.2/rfcnt-0.5.2.tar.gz
 
