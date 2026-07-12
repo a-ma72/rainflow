@@ -1,10 +1,10 @@
 Rainflow Counting Algorithm (C99 compliant)
 ===========================================
 
-.. |version| replace:: 0.5.2
+.. |version| replace:: 0.5.3
 
-.. image:: https://github.com/a-ma72/rainflow/actions/workflows/run_test.yml/badge.svg
-   :target: https://github.com/a-ma72/rainflow/actions/workflows/run_test.yml
+.. image:: https://github.com/a-ma72/rainflow/actions/workflows/tests.yml/badge.svg
+   :target: https://github.com/a-ma72/rainflow/actions/workflows/tests.yml
    :alt: tests
 
 A robust, modular implementation of the Rainflow Counting Algorithm using
@@ -247,8 +247,8 @@ Current Status
 - **Languages**: C, C++, Python, MATLAB
 - **Platforms**: Windows, Linux, macOS
 
-.. |tests| image:: https://github.com/a-ma72/rainflow/actions/workflows/run_test.yml/badge.svg
-   :target: https://github.com/a-ma72/rainflow/actions/workflows/run_test.yml
+.. |tests| image:: https://github.com/a-ma72/rainflow/actions/workflows/tests.yml/badge.svg
+   :target: https://github.com/a-ma72/rainflow/actions/workflows/tests.yml
 
 Applications
 ------------

@@ -14,10 +14,10 @@ def rfc(
     lc_method: Optional[Union[int, LCMethod]] = LCMethod.SLOPES_UP,
     use_HCM: Optional[Union[int, bool]] = 0,
     use_ASTM: Optional[Union[int, bool]] = 0,
-    enforce_margin: Optional[Union[int, bool]] = 0,
+    enforce_margin: Optional[Union[int, bool]] = 1,
     auto_resize: Optional[Union[int, bool]] = 0,
     wl: Optional[dict] = None,
-) -> tuple:
+) -> dict:
     r"""Rainflow counting.
 
     Parameters
@@ -94,7 +94,7 @@ def rfc(
     results : dict
         Dictionary containing the following keys:
 
-        - `bkz` : float
+        - `damage` : float
             The (pseudo) damage value.
 
         - `rp` : np.ndarray
@@ -108,10 +108,12 @@ def rfc(
             where `cw` is the class width.
 
         - `tp` : np.ndarray
-            The turning point information with shape (n, 3), where n is the number of turning points in `data`.
+            The turning point information with shape (n, 4), where n is the number of turning points in `data`.
             The first column refers to the turning point as index (1-based) in `data`. The second column contains the
             value (data[index-1]) of the turning point. The third column contains the pseudo damage at this point.
             Note that these pseudo damages contain fractions from other turning points due to `spread_damage` setting.
+            The fourth column contains the absolute position (1-based) of the adjacent turning point in `data`;
+            only meaningful when damage counting is enabled.
 
         - `res_raw` : np.ndarray
             The residuum of the rainflow counting before applying residual methods.
